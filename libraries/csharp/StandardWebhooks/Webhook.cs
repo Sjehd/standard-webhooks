@@ -56,7 +56,7 @@ namespace StandardWebhooks
         /// <exception cref="WebhookVerificationException">The webhook couldn't be verified.</exception>
         public void Verify(ReadOnlySpan<char> payload, Func<string?, string?> headersProvider)
         {
-            Verify(payload, headersProvider, DateTimeOffset.UtcNow);
+            Verify(payload, headersProvider, null);
         }
 
         // Uses an explicit clock so the cross-language conformance tests are deterministic.
@@ -65,7 +65,7 @@ namespace StandardWebhooks
             Verify(payload.AsSpan(), headers.Get, now);
         }
 
-        private void Verify(ReadOnlySpan<char> payload, Func<string?, string?> headersProvider, DateTimeOffset now)
+        private void Verify(ReadOnlySpan<char> payload, Func<string?, string?> headersProvider, DateTimeOffset? now)
 #nullable restore
         {
             if (headersProvider == null)
@@ -81,7 +81,9 @@ namespace StandardWebhooks
                 throw new WebhookVerificationException("Missing Required Headers");
             }
 
-            var timestamp = Webhook.VerifyTimestamp(msgTimestamp, now);
+            var timestamp = now.HasValue
+                ? Webhook.VerifyTimestamp(msgTimestamp, now.Value)
+                : Webhook.VerifyTimestamp(msgTimestamp);
 
             var expectedSignature = this.Sign(msgId.AsSpan(), timestamp, payload).AsSpan();
 

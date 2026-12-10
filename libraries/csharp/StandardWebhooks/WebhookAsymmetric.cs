@@ -148,11 +148,16 @@ namespace StandardWebhooks
 
         public void Verify(string payload, WebHeaderCollection headers)
         {
-            VerifyWithTimestamp(payload, headers, DateTimeOffset.UtcNow);
+            VerifyWithClock(payload, headers, null);
         }
 
         // Uses an explicit clock so the cross-language conformance tests are deterministic.
         internal void VerifyWithTimestamp(string payload, WebHeaderCollection headers, DateTimeOffset now)
+        {
+            VerifyWithClock(payload, headers, now);
+        }
+
+        private void VerifyWithClock(string payload, WebHeaderCollection headers, DateTimeOffset? now)
         {
             string msgId = headers.Get(Webhook.UNBRANDED_ID_HEADER_KEY);
             string msgSignature = headers.Get(Webhook.UNBRANDED_SIGNATURE_HEADER_KEY);
@@ -162,7 +167,9 @@ namespace StandardWebhooks
                 throw new WebhookVerificationException("Missing Required Headers");
             }
 
-            var timestamp = Webhook.VerifyTimestamp(msgTimestamp, now);
+            var timestamp = now.HasValue
+                ? Webhook.VerifyTimestamp(msgTimestamp, now.Value)
+                : Webhook.VerifyTimestamp(msgTimestamp);
 
             VerifySignature(msgId, timestamp, payload, msgSignature);
         }

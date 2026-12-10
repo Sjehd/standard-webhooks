@@ -71,11 +71,11 @@ namespace StandardWebhooks.Tests
 
                     if (expected == "accept")
                     {
-                        Assert.Null(error);
+                        Assert.True(error == null, id + ": expected accept but got " + error);
                     }
                     else if (expected == "reject")
                     {
-                        Assert.IsType<WebhookVerificationException>(error);
+                        Assert.True(error is WebhookVerificationException, id + ": expected WebhookVerificationException but got " + error);
                     }
                     else
                     {
@@ -95,6 +95,7 @@ namespace StandardWebhooks.Tests
 
                 foreach (var vector in root.GetProperty("challenges").EnumerateArray())
                 {
+                    var id = vector.GetProperty("id").GetString();
                     var scheme = vector.GetProperty("scheme").GetString();
                     var config = vector.GetProperty("verifier");
                     var challenge = vector.GetProperty("challenge").GetString();
@@ -115,7 +116,7 @@ namespace StandardWebhooks.Tests
                         throw new InvalidOperationException("Unknown signature scheme: " + scheme);
                     }
 
-                    Assert.Equal(expected, actual);
+                    Assert.Equal(expected, actual, id);
                 }
             }
         }
