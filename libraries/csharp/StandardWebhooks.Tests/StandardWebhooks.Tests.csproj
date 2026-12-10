@@ -23,4 +23,8 @@
     <ProjectReference Include="..\StandardWebhooks\StandardWebhooks.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Include="../../../spec/test-vectors/vectors.json" Link="vectors.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

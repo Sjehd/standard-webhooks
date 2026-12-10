@@ -124,31 +124,35 @@ namespace StandardWebhooks
                 nameof(publicKey));
         }
 
-        private static byte[] ParsePublicKey(string publicKey)
+        private static byte[] ParsePublicKey(string key)
         {
-            if (publicKey == null || !publicKey.StartsWith(PUBLIC_KEY_PREFIX, StringComparison.Ordinal))
+            if (String.IsNullOrEmpty(key) || !key.StartsWith(PUBLIC_KEY_PREFIX, StringComparison.Ordinal))
             {
-                throw new ArgumentException($"Webhook public key must start with {PUBLIC_KEY_PREFIX}", "publicKeys");
+                throw new ArgumentException("Invalid webhook public key", nameof(key));
             }
-
-            byte[] key;
+            byte[] decoded;
             try
             {
-                key = Convert.FromBase64String(publicKey.Substring(PUBLIC_KEY_PREFIX.Length));
+                decoded = Convert.FromBase64String(key.Substring(PUBLIC_KEY_PREFIX.Length));
             }
-            catch (FormatException e)
+            catch (FormatException)
             {
-                throw new ArgumentException("Webhook public key must be base64 encoded", "publicKeys", e);
+                throw new ArgumentException("Invalid webhook public key", nameof(key));
             }
-
-            if (key.Length != Ed25519PublicKeyParameters.KeySize)
+            if (decoded.Length != Ed25519PublicKeyParameters.KeySize)
             {
-                throw new ArgumentException($"Webhook public key must be {Ed25519PublicKeyParameters.KeySize} bytes", "publicKeys");
+                throw new ArgumentException("Invalid webhook public key", nameof(key));
             }
-            return key;
+            return decoded;
         }
 
         public void Verify(string payload, WebHeaderCollection headers)
+        {
+            VerifyWithTimestamp(payload, headers, DateTimeOffset.UtcNow);
+        }
+
+        // Uses an explicit clock so the cross-language conformance tests are deterministic.
+        internal void VerifyWithTimestamp(string payload, WebHeaderCollection headers, DateTimeOffset now)
         {
             string msgId = headers.Get(Webhook.UNBRANDED_ID_HEADER_KEY);
             string msgSignature = headers.Get(Webhook.UNBRANDED_SIGNATURE_HEADER_KEY);
@@ -158,7 +162,7 @@ namespace StandardWebhooks
                 throw new WebhookVerificationException("Missing Required Headers");
             }
 
-            var timestamp = Webhook.VerifyTimestamp(msgTimestamp);
+            var timestamp = Webhook.VerifyTimestamp(msgTimestamp, now);
 
             VerifySignature(msgId, timestamp, payload, msgSignature);
         }
