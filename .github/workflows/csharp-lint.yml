@@ -1,6 +1,11 @@
 name: C# Lint
 
 on:
+  push:
+    paths:
+      - "libraries/csharp/**"
+      - "spec/test-vectors/**"
+      - ".github/workflows/csharp-lint.yml"
   pull_request:
     paths:
       - "libraries/csharp/**"
@@ -39,5 +44,3 @@ jobs:
         run: |
           dotnet test
         working-directory: libraries/csharp
-
-</Project>
