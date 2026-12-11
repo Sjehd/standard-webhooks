@@ -116,7 +116,7 @@ namespace StandardWebhooks.Tests
                         throw new InvalidOperationException("Unknown signature scheme: " + scheme);
                     }
 
-                    Assert.Equal(expected, actual, id);
+                    Assert.True(String.Equals(expected, actual, StringComparison.Ordinal), id + ": expected " + expected + " but got " + actual);
                 }
             }
         }
